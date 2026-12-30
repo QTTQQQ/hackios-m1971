@@ -1,0 +1,28 @@
+# Local phone captures and vendor data
+/phone.dts
+/dts-android/
+/firmware-dump/
+/captures/
+/logs/
+/images/
+*.ipsw
+*.im4p
+DeviceTree*.bin
+identity.bin
+*.dtb
+*.dtbo
+
+# Generated kernel and UEFI outputs. Source trees keep their own detailed ignores.
+/kernel/build/
+/kernel/out/
+/kernel/boot/opencore/out/
+/kernel/boot/opencore/EFI/
+/kernel/firmware/*
+!/kernel/firmware/README.md
+!/kernel/firmware/README.zh.md
+/kernel/userland/fw-*/
+/uefi/build/
+/uefi/out/
+/uefi/boot/opencore/out/
+/uefi/boot/opencore/EFI/
+/uefi/arch/arm64/boot/identity.h

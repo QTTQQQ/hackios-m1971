@@ -1,0 +1,22 @@
+# Validate the M1971 package with HackiOS's own device tools from kernel/.
+name: check
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - name: Bring in the M1971 package
+        run: kernel/tools/device.py add --from "$GITHUB_WORKSPACE/device/m1971"
+      - name: Check every board and SoC table
+        run: kernel/tools/boards.py check
+      - name: Report the next available hardware features
+        run: kernel/tools/boards.py status m1971

@@ -1,0 +1,52 @@
+/dts-v1/;
+
+// Meizu 16s (M1971). UEFI 0.8.1 loader package.
+// The loader uses this row to select the phone and to build the board data
+// handed to the kernel. Hardware drivers remain in the HAKIOS kernel package.
+/ {
+	name = "m1971";
+	description = "Meizu 16s";
+	soc = "sm8150";
+
+	// UEFI 0.8.1 knows these features.  The kernel package also lists the
+	// M1971 GT9886 touch feature, which is not part of the loader schema.
+	features = "cpufreq-epss", "buttons-pmic";
+
+	backlight {
+		type = "dcs";
+		panel-mode = "command";
+		min = <1>;
+		max = <1023>;
+		bytes = <2>;
+		byte-order = "lsb-first";
+	};
+
+	buttons {
+		pon = <0x408>;
+		pon-name = "the PM8150L's power-on block";
+		volume-up = <0x0c5>;
+		volume-up-name = "GPIO6 of the PM8150";
+	};
+
+	rtc {
+		peripheral = <0x060>;
+		name = "the PM8150's RTC";
+	};
+
+	mic {
+		codec-reset = <143>;
+	};
+
+	loader {
+		fb-base = <0x9c000000>;
+	};
+
+	boot {
+		fastboot-product = "M1971";
+		cpus = <1>;
+		bootargs = "-v", "console_screen=1", "console_scale=2",
+			"launchd_unsecure_cache=1", "island=0", "cpus=1",
+			"thermal=0", "bootcpu=4", "root_apfs=ufs_darwin",
+			"ufs=2", "var_apfs=0", "ufs_write=0";
+	};
+};

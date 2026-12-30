@@ -1,0 +1,121 @@
+--- a/ath10k/mac.c
++++ b/ath10k/mac.c
+@@ -12,7 +12,6 @@
+ #include <net/cfg80211.h>
+ #include <net/mac80211.h>
+ #include <linux/etherdevice.h>
+-#include <linux/acpi.h>
+ #include <linux/of.h>
+ #include <linux/bitfield.h>
+ #include <linux/random.h>
+@@ -3910,6 +3909,8 @@
+ 
+ 	if (info->flags & IEEE80211_TX_CTL_HW_80211_ENCAP) {
+ 		cb->flags |= ATH10K_SKB_F_QOS;	/* Assume data frames are QoS */
++		if (info->flags & IEEE80211_TX_INTFL_DONT_ENCRYPT)
++			cb->flags |= ATH10K_SKB_F_NO_HWCRYPT;
+ 		goto finish_cb_fill;
+ 	}
+ 
+@@ -9866,6 +9867,7 @@
+ 	return arvif_iter.arvif;
+ }
+ 
++#if IS_ENABLED(CONFIG_ACPI)
+ #define WRD_METHOD "WRDD"
+ #define WRDD_WIFI  (0x07)
+ 
+@@ -9952,12 +9954,18 @@
+ 	return 0;
+ }
+ 
++#endif
++
+ static int ath10k_mac_init_rd(struct ath10k *ar)
+ {
+ 	int ret;
+ 	u16 rd;
+ 
++#if IS_ENABLED(CONFIG_ACPI)
+ 	ret = ath10k_mac_get_wrdd_regulatory(ar, &rd);
++#else
++	ret = -ENODEV;
++#endif
+ 	if (ret) {
+ 		ath10k_dbg(ar, ATH10K_DBG_BOOT,
+ 			   "fallback to eeprom programmed regulatory settings\n");
+--- a/ath10k/qmi.h
++++ b/ath10k/qmi.h
+@@ -7,5 +7,4 @@
+ 
+ #include <linux/soc/qcom/qmi.h>
+-#include <linux/qrtr.h>
+ #include "qmi_wlfw_v01.h"
+ 
+--- a/ath10k/qmi.c
++++ b/ath10k/qmi.c
+@@ -18,5 +18,4 @@
+ #include <linux/soc/qcom/smem.h>
+ #include <linux/string.h>
+-#include <net/sock.h>
+ 
+ #include "debug.h"
+@@ -987,6 +986,5 @@
+ 	ath10k_dbg(ar, ATH10K_DBG_QMI, "wifi fw qmi service found\n");
+ 
+-	ret = kernel_connect(qmi_hdl->sock, (struct sockaddr_unsized *)&qmi->sq,
+-			     sizeof(qmi->sq), 0);
++	ret = darwin_qmi_connect(qmi_hdl->sock, sq->sq_node, sq->sq_port);
+ 	if (ret) {
+ 		ath10k_err(ar, "failed to connect to a remote QMI service port\n");
+--- a/ath10k/snoc.c
++++ b/ath10k/snoc.c
+@@ -1613,5 +1613,12 @@
+ 	struct ath10k_snoc *ar_snoc = ath10k_snoc_priv(ar);
+ 	struct device *host_dev = &ar_snoc->dev->dev;
+-	struct platform_device_info info;
++#ifdef LX_SNOC_TZ_MSA
++	/* The board supplies an MPSS-managed reserved region. */
++	if (host_dev->of_node->child)
++		return -EOPNOTSUPP;
++	ar_snoc->use_tz = true;
++	return 0;
++#else
++	struct platform_device_info info;
+ 	struct iommu_domain *iommu_dom;
+ 	struct platform_device *pdev;
+@@ -1682,8 +1689,9 @@
+ 
+ err_unregister:
+-	platform_device_unregister(pdev);
+-	of_node_put(node);
+-
+-	return ret;
++	platform_device_unregister(pdev);
++	of_node_put(node);
++
++	return ret;
++#endif
+ }
+ 
+@@ -1691,5 +1699,8 @@
+ {
+ 	struct ath10k_snoc *ar_snoc = ath10k_snoc_priv(ar);
+-	const size_t mapped_size = ar_snoc->fw.mapped_mem_size;
++#ifdef LX_SNOC_TZ_MSA
++	return ar_snoc->use_tz ? 0 : -EINVAL;
++#else
++	const size_t mapped_size = ar_snoc->fw.mapped_mem_size;
+ 	struct iommu_domain *iommu;
+ 	size_t unmapped_size;
+@@ -1709,7 +1720,8 @@
+ 	iommu_domain_free(iommu);
+ 
+-	platform_device_unregister(to_platform_device(ar_snoc->fw.dev));
+-
+-	return 0;
++	platform_device_unregister(to_platform_device(ar_snoc->fw.dev));
++
++	return 0;
++#endif
+ }

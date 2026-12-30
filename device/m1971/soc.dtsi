@@ -1,0 +1,92 @@
+/dts-v1/;
+
+// Qualcomm SM8150, as used by the Meizu 16s (M1971).
+/ {
+	name = "sm8150";
+	description = "Qualcomm Snapdragon 855 (SM8150)";
+
+	clocks {
+		gcc = <0x00100000>;
+		gcc-disp-ahb-cbcr = <0xb00c>;
+		dispcc = <0x0af00000>;
+		dispcc-mdss-gdscr = <0x3000>;
+		dispcc-mdss-ahb-cbcr = <0x2080>;
+	};
+
+	display {
+		dsi0 = <0x0ae94000>;
+	};
+
+	pins {
+		tlmm = <0x03000000>;
+	};
+
+	// qcom,msm-audio-ion uses apps_smmu stream 0x1b21 for the playback periods.
+	smmu {
+		apps = <0x15000000>;
+		audio-stream = <0x1b21 0x0>;
+		wifi-stream = <0x640 0x1>;
+	};
+
+	spmi {
+		core = <0x0c440000>;
+		cnfg = <0x0c40a000>;
+		observer = <0x0e600000>;
+		channels = <0x0c600000>;
+		ee = <0>;
+	};
+
+	rpmh {
+		cmd-db = <0x85f20000>;
+		cmd-db-size = <0x1149>;
+		rsc = <0x18220000>;
+		tcs-offset = <0xd00>;
+	};
+
+	// Shared processor memory and doorbells, from M1971's live FDT.
+	ipc {
+		aoss = <0x0c300000>;		// qcom,qmp-aop@c300000
+		ipcc = <0x17c00000>;		// SM8150 APCS shared mailbox; its IPC register is at +0x0c
+		apcs = <1>;			// channels are APCS bits: AOP 0, GLINK 8, SMP2P 10
+		smem = <0x86000000>;		// the qcom,smem node's memory-region
+		smem-size = <0x00200000>;	// the reserved SMEM region is 2 MiB
+		smem-lock = <0x01f43000>;	// qcom,smem hwlocks = <&tcsr_mutex 3>
+	};
+
+	thermal {
+		tsens = <0x0c263000 0x0c265000>;
+	};
+
+	adreno {
+		gpu = <0x02c00000>;
+		gmu = <0x02c6a000>;
+		gpucc = <0x02c90000>;
+		cx-misc = <0>;
+		rscc = <0x02c8d000>;
+		smmu = <0x02ca0000>;
+		pdc = <0x0b290000>;
+		qfprom = <0x0784000>;
+		tsens = <0x0c265000>;
+	};
+
+	cpufreq {
+		block = "osm";
+		epss = <0x18323000>;
+		epss-domain-size = <0x1400>;
+		domains = <0x18323000 0x18325800 0x18327800>;
+		domain-cores = <4 3 1>;
+	};
+
+	platform {
+		io-base = <0x00400000>;
+		io-size = <0x3fc00000>;
+		gic-dist = <0x17a00000>;
+		gic-redist = <0x17a60000>;
+		ufs = <0x01d84000>;
+		psci = "smc";
+		cores = <8>;
+		core-shift = <8>;
+		small-cores = <0xf>;
+		timer-intid = <19>;
+	};
+};
