@@ -15,8 +15,8 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Bring in the M1971 package
-        run: kernel/tools/device.py add --from "$GITHUB_WORKSPACE/device/m1971"
+        run: python3 kernel/tools/device.py add --from "$GITHUB_WORKSPACE/device/m1971"
       - name: Check every board and SoC table
-        run: kernel/tools/boards.py check
+        run: python3 kernel/tools/boards.py check
       - name: Report the next available hardware features
-        run: kernel/tools/boards.py status m1971
+        run: python3 kernel/tools/boards.py status m1971
